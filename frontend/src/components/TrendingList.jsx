@@ -15,7 +15,7 @@ const TrendingList = ({ trends, onSelect, selected }) => {
   return (
     <div className="card h-full">
       <h2 className="text-xl font-bold mb-4 gradient-text">🔥 En Popüler Trendler</h2>
-      <div className="space-y-2 max-h-[600px] overflow-y-auto pr-2">
+      <div className="space-y-2 max-h-[450px] overflow-y-auto pr-2">
         {sortedTrends.map((trend, idx) => (
           <div
             key={trend.id}

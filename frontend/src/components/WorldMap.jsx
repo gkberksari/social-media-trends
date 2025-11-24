@@ -2,14 +2,15 @@ import React, { useState } from 'react';
 import { ComposableMap, Geographies, Geography } from 'react-simple-maps';
 import { Globe } from 'lucide-react';
 
-const geoUrl = "https://raw.githubusercontent.com/deldersveld/topojson/master/world-countries.json";
+// Yerel TopoJSON dosyası (public klasöründe)
+const geoUrl = "/world-110m.json";
 
 const WorldMap = ({ trend }) => {
   const [tooltipContent, setTooltipContent] = useState('');
 
   if (!trend) {
     return (
-      <div className="card mb-6 h-96 flex items-center justify-center">
+      <div className="card mb-6 h-72 flex items-center justify-center">
         <div className="text-center text-gray-400">
           <Globe className="w-12 h-12 mx-auto mb-3 opacity-50" />
           <p>Coğrafi dağılım için bir trend seçin</p>
@@ -18,8 +19,7 @@ const WorldMap = ({ trend }) => {
     );
   }
 
-  const getCountryColor = (countryCode) => {
-    const countryData = trend.geography.find(g => g.code === countryCode);
+  const getCountryColor = (countryData) => {
     if (!countryData) return '#1e293b';
     
     const maxCount = Math.max(...trend.geography.map(g => g.count));
@@ -37,7 +37,7 @@ const WorldMap = ({ trend }) => {
     <div className="card mb-6 animate-slide-up">
       <h2 className="text-xl font-bold mb-4">🌍 Coğrafi Dağılım</h2>
       
-      <div className="relative">
+      <div className="relative" style={{ height: '280px', overflow: 'hidden' }}>
         <ComposableMap
           projection="geoMercator"
           projectionConfig={{
@@ -45,20 +45,32 @@ const WorldMap = ({ trend }) => {
           }}
           style={{
             width: '100%',
-            height: 'auto',
+            height: '100%',
           }}
         >
           <Geographies geography={geoUrl}>
             {({ geographies }) =>
               geographies.map((geo) => {
-                const countryCode = geo.properties.iso_a2;
-                const countryData = trend.geography.find(g => g.code === countryCode);
+                // Ülke ismini al (world-atlas formatında name property'si var)
+                const countryName = geo.properties.name || geo.properties.NAME || geo.properties.NAME_LONG;
+                
+                // MockData'daki ülke isimlerine göre eşleştir
+                const countryData = trend.geography.find(g => {
+                  // Tam isim eşleşmesi
+                  if (g.name === countryName) return true;
+                  // Kısmi eşleşme (örn: "United States" vs "United States of America")
+                  if (countryName && g.name && 
+                      (countryName.includes(g.name) || g.name.includes(countryName))) return true;
+                  // ISO kod eşleşmesi (eğer varsa)
+                  const countryCode = geo.properties.ISO_A2 || geo.properties.iso_a2 || geo.properties.ISO_A2_EH;
+                  return g.code === countryCode;
+                });
                 
                 return (
                   <Geography
                     key={geo.rsmKey}
                     geography={geo}
-                    fill={getCountryColor(countryCode)}
+                    fill={getCountryColor(countryData)}
                     stroke="#334155"
                     strokeWidth={0.5}
                     style={{
